@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Biến Động Nhân Sự - Nam Trung Bộ</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Google Fonts for better typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom styles to integrate brand colors */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+        }
+        :root {
+            --ghn-orange: #FE6337;
+            --ghn-blue: #00529C;
+        }
+        .bg-ghn-orange { background-color: var(--ghn-orange); }
+        .text-ghn-orange { color: var(--ghn-orange); }
+        .border-ghn-orange { border-color: var(--ghn-orange); }
+        .bg-ghn-blue { background-color: var(--ghn-blue); }
+        .text-ghn-blue { color: var(--ghn-blue); }
+        .border-ghn-blue { border-color: var(--ghn-blue); }
+
+        /* Ensure canvas is responsive */
+        canvas {
+            max-height: 250px;
+        }
+        .filter-control:focus {
+            ring: 2px;
+            ring-color: var(--ghn-orange);
+            border-color: var(--ghn-blue);
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Header Section -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo -->
+                <div class="flex-shrink-0">
+                    <img class="h-12" src="https://i.postimg.cc/d1h2p9w4/Logo-GHN-Slogan-En.png" alt="Logo Giao Hàng Nhanh">
+                </div>
+                <!-- Title -->
+                <div class="hidden md:block">
+                    <h1 class="text-2xl font-bold text-ghn-blue">DỰ BÁO BIẾN ĐỘNG NHÂN SỰ VÙNG NAM TRUNG BỘ</h1>
+                    <p class="text-center text-sm text-gray-500">Quý 4 và Dự báo Quý 1 Năm Tới</p>
+                </div>
+                <div class="w-10"></div> <!-- Spacer -->
+            </div>
+        </div>
+         <div class="md:hidden text-center pb-4">
+            <h1 class="text-lg font-bold text-ghn-blue">DỰ BÁO BIẾN ĐỘNG NHÂN SỰ NAM TRUNG BỘ</h1>
+            <p class="text-xs text-gray-500">Quý 4 và Dự báo Quý 1 Năm Tới</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- Filter Section -->
+        <section id="filter-section" class="mb-8 bg-white p-4 rounded-lg shadow">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <!-- Province Selector -->
+                <div>
+                    <label for="province-select" class="block text-sm font-medium text-gray-700">Chọn tỉnh để xem</label>
+                    <select id="province-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-ghn-orange focus:border-ghn-orange sm:text-sm rounded-md">
+                        <option value="all">Tất cả các tỉnh</option>
+                        <!-- Options will be added by JS -->
+                    </select>
+                </div>
+                <!-- Fluctuation Input -->
+                <div>
+                    <label for="fluctuation-input" class="block text-sm font-medium text-gray-700">Lọc theo mức thiếu hụt nhân sự tối thiểu</label>
+                    <input type="number" id="fluctuation-input" placeholder="Nhập số lượng, ví dụ: 100" class="mt-1 block w-full pl-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-ghn-orange focus:border-ghn-orange sm:text-sm">
+                </div>
+                <!-- Apply Button -->
+                <div class="flex space-x-2">
+                    <button id="apply-filter-btn" class="w-full md:w-auto bg-ghn-blue hover:bg-blue-800 text-white font-bold py-2 px-4 rounded-md transition-colors duration-300">
+                        Áp dụng bộ lọc
+                    </button>
+                     <button id="reset-filter-btn" class="w-full md:w-auto bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-md transition-colors duration-300">
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section id="charts-section">
+            <h2 class="text-xl sm:text-2xl font-bold mb-6 text-gray-700">Biểu Đồ Biến Động Nhân Sự Theo Tỉnh</h2>
+            <div id="dashboard-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Province charts will be dynamically inserted here -->
+            </div>
+             <div id="no-data-message" class="hidden text-center py-12">
+                <p class="text-gray-500 text-lg">Không có tỉnh nào phù hợp với điều kiện lọc của bạn.</p>
+            </div>
+        </section>
+
+        <!-- Recruitment Plan Section -->
+        <section id="recruitment-plan" class="mt-12">
+            <h2 class="text-xl sm:text-2xl font-bold mb-6 text-gray-700">Kế Hoạch Tuyển Dụng Tham Khảo</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Peak Season Plan -->
+                <div class="bg-white p-6 rounded-lg shadow-lg border-l-4 border-ghn-orange">
+                    <h3 class="text-lg font-semibold text-ghn-orange mb-4">1. Đối ứng Giai Đoạn Cao Điểm (Tháng 10 - Tháng 1)</h3>
+                    <ul class="space-y-3 list-disc list-inside text-gray-600">
+                        <li>
+                            <strong>Tuyển dụng thời vụ:</strong> Tập trung vào các kênh tuyển dụng địa phương, mạng xã hội (Facebook groups việc làm), và hợp tác với các trường nghề để tuyển shipper, nhân viên kho bãi thời vụ.
+                        </li>
+                        <li>
+                            <strong>Chương trình giới thiệu nhân sự:</strong> Khuyến khích nhân viên hiện tại giới thiệu ứng viên mới với chính sách thưởng hấp dẫn. Đây là kênh hiệu quả và đáng tin cậy.
+                        </li>
+                        <li>
+                            <strong>Tối ưu hóa quy trình Onboarding:</strong> Xây dựng quy trình đào tạo cấp tốc, tập trung vào các kỹ năng cần thiết nhất để nhân viên mới có thể làm việc ngay.
+                        </li>
+                         <li>
+                            <strong>Linh hoạt ca làm việc:</strong> Sắp xếp ca làm việc linh hoạt, tăng cường ca gãy để đáp ứng khối lượng công việc tăng đột biến vào giờ cao điểm.
+                        </li>
+                    </ul>
+                </div>
+                <!-- Long-term Strategy -->
+                <div class="bg-white p-6 rounded-lg shadow-lg border-l-4 border-ghn-blue">
+                    <h3 class="text-lg font-semibold text-ghn-blue mb-4">2. Giải Pháp Chiến Lược Dài Hạn</h3>
+                    <ul class="space-y-3 list-disc list-inside text-gray-600">
+                        <li>
+                            <strong>Xây dựng thương hiệu nhà tuyển dụng:</strong> Tổ chức các ngày hội việc làm, tham gia sự kiện tại các trường đại học, cao đẳng trong khu vực để xây dựng hình ảnh GHN là một nơi làm việc lý tưởng.
+                        </li>
+                        <li>
+                            <strong>Hợp tác với chính quyền địa phương:</strong> Làm việc với trung tâm giới thiệu việc làm của tỉnh để có nguồn ứng viên ổn định.
+                        </li>
+                        <li>
+                            <strong>Phát triển đội ngũ kế cận:</strong> Xây dựng lộ trình phát triển cho nhân viên thời vụ có thành tích tốt để trở thành nhân viên chính thức, giữ chân nhân tài.
+                        </li>
+                        <li>
+                            <strong>Ứng dụng công nghệ:</strong> Tối ưu hóa ứng dụng quản lý công việc, tự động hóa các quy trình để giảm tải áp lực cho nhân viên, tăng năng suất.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center p-4 mt-8 text-sm text-gray-500">
+        <p>&copy; 2024 - Báo cáo được xây dựng bởi Kỹ sư AI. Dữ liệu chỉ mang tính chất tham khảo.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- DỮ LIỆU MÔ PHỎNG ---
+            const provinceData = [
+                { id: 'daknong', name: 'Đắk Nông', description: 'Biến động rất cao do mùa thu hoạch cà phê.', isHighFluctuation: true, data: { labels: ['Tháng 10', 'Tháng 11', 'Tháng 12', 'Dự báo T1'], datasets: [ { label: 'Nhu cầu nhân sự', data: [120, 250, 300, 150], borderColor: 'var(--ghn-orange)', backgroundColor: 'rgba(254, 99, 55, 0.1)', tension: 0.3, fill: true, }, { label: 'Cung ứng sẵn có', data: [100, 110, 120, 130], borderColor: 'var(--ghn-blue)', backgroundColor: 'rgba(0, 82, 156, 0.1)', tension: 0.3, fill: true, } ] } },
+                { id: 'khanhhoa', name: 'Khánh Hòa', description: 'Biến động cao do mùa du lịch cuối năm.', isHighFluctuation: true, data: { labels: ['Tháng 10', 'Tháng 11', 'Tháng 12', 'Dự báo T1'], datasets: [ { label: 'Nhu cầu nhân sự', data: [150, 180, 260, 200], borderColor: 'var(--ghn-orange)', backgroundColor: 'rgba(254, 99, 55, 0.1)', tension: 0.3, fill: true, }, { label: 'Cung ứng sẵn có', data: [140, 150, 160, 170], borderColor: 'var(--ghn-blue)', backgroundColor: 'rgba(0, 82, 156, 0.1)', tension: 0.3, fill: true, } ] } },
+                { id: 'lamdong', name: 'Lâm Đồng', description: 'Biến động cao do du lịch và nông sản.', isHighFluctuation: true, data: { labels: ['Tháng 10', 'Tháng 11', 'Tháng 12', 'Dự báo T1'], datasets: [ { label: 'Nhu cầu nhân sự', data: [160, 190, 240, 180], borderColor: 'var(--ghn-orange)', backgroundColor: 'rgba(254, 99, 55, 0.1)', tension: 0.3, fill: true, }, { label: 'Cung ứng sẵn có', data: [150, 155, 165, 170], borderColor: 'var(--ghn-blue)', backgroundColor: 'rgba(0, 82, 156, 0.1)', tension: 0.3, fill: true, } ] } },
+                { id: 'binhthuan', name: 'Bình Thuận', description: 'Biến động trung bình, chủ yếu từ du lịch.', isHighFluctuation: false, data: { labels: ['Tháng 10', 'Tháng 11', 'Tháng 12', 'Dự báo T1'], datasets: [ { label: 'Nhu cầu nhân sự', data: [110, 130, 160, 140], borderColor: 'var(--ghn-orange)', backgroundColor: 'rgba(254, 99, 55, 0.1)', tension: 0.3, fill: true, }, { label: 'Cung ứng sẵn có', data: [100, 105, 110, 115], borderColor: 'var(--ghn-blue)', backgroundColor: 'rgba(0, 82, 156, 0.1)', tension: 0.3, fill: true, } ] } },
+                { id: 'ninhthuan', name: 'Ninh Thuận', description: 'Biến động thấp, tình hình tương đối ổn định.', isHighFluctuation: false, data: { labels: ['Tháng 10', 'Tháng 11', 'Tháng 12', 'Dự báo T1'], datasets: [ { label: 'Nhu cầu nhân sự', data: [80, 85, 100, 90], borderColor: 'var(--ghn-orange)', backgroundColor: 'rgba(254, 99, 55, 0.1)', tension: 0.3, fill: true, }, { label: 'Cung ứng sẵn có', data: [75, 78, 80, 82], borderColor: 'var(--ghn-blue)', backgroundColor: 'rgba(0, 82, 156, 0.1)', tension: 0.3, fill: true, } ] } }
+            ];
+
+            const provinceSelect = document.getElementById('province-select');
+            const fluctuationInput = document.getElementById('fluctuation-input');
+            const applyFilterBtn = document.getElementById('apply-filter-btn');
+            const resetFilterBtn = document.getElementById('reset-filter-btn');
+            const grid = document.getElementById('dashboard-grid');
+            const noDataMessage = document.getElementById('no-data-message');
+            let activeCharts = {};
+
+            // --- KHỞI TẠO BỘ LỌC VÀ BIỂU ĐỒ ---
+
+            // 1. Thêm các tỉnh vào menu chọn
+            provinceData.forEach(province => {
+                const option = document.createElement('option');
+                option.value = province.id;
+                option.textContent = province.name;
+                provinceSelect.appendChild(option);
+            });
+
+            // 2. Hàm để vẽ lại toàn bộ dashboard dựa trên dữ liệu đã lọc
+            function renderDashboard(filteredProvinces) {
+                // Xóa các biểu đồ cũ
+                grid.innerHTML = '';
+                Object.values(activeCharts).forEach(chart => chart.destroy());
+                activeCharts = {};
+
+                if (filteredProvinces.length === 0) {
+                    noDataMessage.classList.remove('hidden');
+                } else {
+                    noDataMessage.classList.add('hidden');
+                }
+
+                filteredProvinces.forEach(province => {
+                    const cardWrapper = document.createElement('div');
+                    let highlightClasses = 'bg-white p-4 sm:p-6 rounded-lg shadow-lg transition-all duration-300 hover:shadow-xl relative';
+                    if (province.isHighFluctuation) {
+                        highlightClasses += ' border-2 border-ghn-orange ring-4 ring-orange-100';
+                    }
+                    cardWrapper.className = highlightClasses;
+
+                    let cardContent = `
+                        ${province.isHighFluctuation ? '<span class="absolute top-0 right-0 -mt-3 -mr-3 px-3 py-1 bg-ghn-orange text-white text-xs font-bold rounded-full shadow-lg">BIẾN ĐỘNG CAO</span>' : ''}
+                        <h3 class="text-lg font-semibold text-ghn-blue mb-1">${province.name}</h3>
+                        <p class="text-sm text-gray-500 mb-4">${province.description}</p>
+                        <div class="h-64">
+                            <canvas id="chart-${province.id}"></canvas>
+                        </div>
+                    `;
+                    cardWrapper.innerHTML = cardContent;
+                    grid.appendChild(cardWrapper);
+
+                    const ctx = document.getElementById(`chart-${province.id}`).getContext('2d');
+                    activeCharts[province.id] = new Chart(ctx, {
+                        type: 'line',
+                        data: province.data,
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } },
+                                tooltip: { mode: 'index', intersect: false, callbacks: { label: function(context) { let label = context.dataset.label || ''; if (label) { label += ': '; } if (context.parsed.y !== null) { label += context.parsed.y + ' nhân sự'; } return label; } } }
+                            },
+                            scales: { y: { beginAtZero: true, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } }
+                        }
+                    });
+                });
+            }
+
+            // 3. Hàm xử lý logic lọc
+            function applyFilters() {
+                const selectedProvinceId = provinceSelect.value;
+                const minFluctuation = parseInt(fluctuationInput.value, 10) || 0;
+
+                let filteredData = provinceData;
+
+                // Lọc theo tỉnh
+                if (selectedProvinceId !== 'all') {
+                    filteredData = filteredData.filter(p => p.id === selectedProvinceId);
+                }
+
+                // Lọc theo mức độ biến động (thiếu hụt)
+                if (minFluctuation > 0) {
+                    filteredData = filteredData.filter(province => {
+                        const demand = province.data.datasets[0].data;
+                        const supply = province.data.datasets[1].data;
+                        const fluctuation = demand.map((d, i) => d - supply[i]);
+                        const maxFluctuation = Math.max(...fluctuation);
+                        return maxFluctuation >= minFluctuation;
+                    });
+                }
+                
+                renderDashboard(filteredData);
+            }
+            
+            // 4. Gán sự kiện cho các nút
+            applyFilterBtn.addEventListener('click', applyFilters);
+            resetFilterBtn.addEventListener('click', () => {
+                provinceSelect.value = 'all';
+                fluctuationInput.value = '';
+                renderDashboard(provinceData);
+            });
+
+
+            // 5. Render lần đầu khi tải trang
+            renderDashboard(provinceData);
+        });
+    </script>
+
+</body>
+</html>
